@@ -13,11 +13,10 @@ app.get("/", (req, res) => {
   res.send("SkillSync Backend Running 🚀");
 });
 
-// Analyze skills route (FIXED)
-app.post("/analyze", (req, res) => {
+// 🔥 MUST MATCH FRONTEND 🔥
+app.post("/analyze-skills", (req, res) => {
   const { userSkills } = req.body;
 
-  // Job skills (demo – backend logic)
   const jobSkills = [
     "Programming",
     "OOPS",
@@ -36,7 +35,10 @@ app.post("/analyze", (req, res) => {
   res.json({
     success: true,
     missingSkills,
-    message: "Skill gap analyzed successfully"
+    suggestion:
+      missingSkills.length === 0
+        ? "You are job-ready 🎉"
+        : "Improve these skills to become job-ready"
   });
 });
 
