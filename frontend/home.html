@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SkillSync | Home</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  }
+
+  .container {
+    width: 700px;
+    margin: 40px auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+
+  h1 {
+    text-align: center;
+    color: #203a43;
+  }
+
+  label {
+    font-weight: bold;
+    display: block;
+    margin-top: 15px;
+  }
+
+  input[type="text"], input[type="number"], button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+
+  .skills-list {
+    margin-top: 15px;
+    padding: 10px;
+    background: #f9f9f9;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .skill-item {
+    padding: 8px 12px;
+    margin: 4px 0;
+    background: #203a43;
+    color: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .skill-item.selected {
+    background: #2c5364;
+  }
+
+  #analyzeBtn {
+    margin-top: 20px;
+    background: #203a43;
+    color: #fff;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  #skillsResult {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f0f0f0;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>SkillSync</h1>
+
+  <label>Username:</label>
+  <input type="text" id="username" placeholder="Enter your name">
+
+  <label>Age:</label>
+  <input type="number" id="age" placeholder="Enter your age">
+
+  <label>Select Your Skills:</label>
+  <div class="skills-list" id="skillsContainer"></div>
+
+  <button id="analyzeBtn">Analyze Job Role</button>
+
+  <div id="skillsResult"></div>
+</div>
+
+<script>
+  // ALL SKILLS (ONLY FOR DISPLAY)
+  const jobSkills = {
+    "software developer": ["Programming","OOPS","Data structures","Algorithms","Git","REST APIs","Databases","Debugging","Unit testing"],
+    "system administrator": ["Windows administration","Linux administration","File systems","Command line","Active Directory","Backups","Disaster recovery","Networking basics"],
+    "network engineer": ["TCP/IP","DNS","DHCP","Routing","Switching","Firewalls","VPN","Wi-Fi","VLANs"],
+    "data analyst": ["Data cleaning","Statistics","SQL","Visualization","Tableau","Power BI","ETL","Data modeling"],
+    "cloud engineer": ["AWS","Azure","GCP","Docker","Kubernetes","IAM","Networking","CI/CD","Terraform"],
+    "cyber security analyst": ["CIA triad","Risk management","Threat modeling","Vulnerability management","SIEM","IDS/IPS","Incident response","Log analysis"]
+  };
+
+  const allSkills = [...new Set(Object.values(jobSkills).flat())];
+  const skillsContainer = document.getElementById("skillsContainer");
+  const resultDiv = document.getElementById("skillsResult");
+
+  let selectedSkills = [];
+
+  // DISPLAY SKILLS
+  allSkills.forEach(skill => {
+    const div = document.createElement("div");
+    div.className = "skill-item";
+    div.textContent = skill;
+
+    div.onclick = () => {
+      if (selectedSkills.includes(skill)) {
+        selectedSkills = selectedSkills.filter(s => s !== skill);
+        div.classList.remove("selected");
+      } else {
+        selectedSkills.push(skill);
+        div.classList.add("selected");
+      }
+    };
+
+    skillsContainer.appendChild(div);
+  });
+
+  // BUTTON CLICK → BACKEND CONNECTION
+  document.getElementById("analyzeBtn").onclick = () => {
+    const username = document.getElementById("username").value.trim();
+    const age = document.getElementById("age").value.trim();
+
+    if (!username || !age) {
+      alert("Please enter username and age");
+      return;
+    }
+
+    if (selectedSkills.length === 0) {
+      alert("Please select at least one skill");
+      return;
+    }
+
+    // TEMP JOB ROLE (FOR DEMO)
+    const jobRole = "software developer";
+
+    fetch("http://localhost:5000/analyze-skills", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        jobRole: jobRole,
+        userSkills: selectedSkills
+      })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (!data.success) {
+        resultDiv.innerHTML = data.message;
+        return;
+      }
+
+      resultDiv.innerHTML = `
+        <strong>${username}</strong> (Age: ${age})<br><br>
+        <strong>Missing Skills:</strong><br>
+        ${data.missingSkills.join(", ")}<br><br>
+        <strong>Suggestion:</strong> ${data.suggestion}
+      `;
+    })
+    .catch(() => {
+      resultDiv.innerHTML = "Backend connection failed ❌";
+    });
+  };
+</script>
+
+</body>
+</html>
